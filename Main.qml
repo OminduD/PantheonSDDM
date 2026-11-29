@@ -95,9 +95,9 @@ Pane {
 
             height: parent.height
             width:  config.HaveFormBackground == "true" && config.FormPosition != "center" && config.PartialBlur != "true"
-                    ? parent.width - formBackground.width : parent.width
-            anchors.left:  leftleft  || leftcenter  ? formBackground.right : undefined
-            anchors.right: rightright || rightcenter ? formBackground.left  : undefined
+                    ? parent.width - formGlass.width : parent.width
+            anchors.left:  leftleft  || leftcenter  ? formGlass.right : undefined
+            anchors.right: rightright || rightcenter ? formGlass.left  : undefined
 
             horizontalAlignment: config.BackgroundHorizontalAlignment == "left"  ? Image.AlignLeft  :
                                  config.BackgroundHorizontalAlignment == "right" ? Image.AlignRight : Image.AlignHCenter
@@ -113,9 +113,12 @@ Pane {
             mipmap: true
 
             Component.onCompleted: {
-                var selectedBackground = root.backgroundPool[
-                    Math.floor(Math.random() * root.backgroundPool.length)
-                ]
+                var configuredBackground = (config.Background || "").trim()
+                var selectedBackground = (configuredBackground !== "" && configuredBackground.toLowerCase() !== "random")
+                    ? configuredBackground
+                    : root.backgroundPool[
+                        Math.floor(Math.random() * root.backgroundPool.length)
+                    ]
 
                 var ext = selectedBackground.substring(
                     selectedBackground.lastIndexOf(".") + 1
@@ -211,17 +214,20 @@ Pane {
             anchors.centerIn: form
             sourceItem: backgroundImage
             sourceRect: Qt.rect(x, y, width, height)
+            visible: config.FullBlur == "true" || config.PartialBlur != "false"
             live: true
         }
 
         FastBlur {
             id: blur
-            width: formGlass.width
+            width:  (config.FullBlur == "true" && config.PartialBlur != "true" && config.FormPosition != "center")
+                    ? parent.width - formGlass.width
+                    : config.FullBlur == "true" ? parent.width : formGlass.width
             height: parent.height
-            anchors.centerIn: form
-            source: blurMask
-            radius: 58
-            visible: true
+            anchors.centerIn: config.FullBlur == "true" ? backgroundImage : form
+            source: config.FullBlur == "true" ? backgroundImage : blurMask
+            radius: (config.Blur !== undefined && config.Blur !== "") ? Math.min(Number(config.Blur) * 24, 64) : 58
+            visible: config.FullBlur == "true" || config.PartialBlur != "false"
             z: 2.5
         }
 
@@ -232,10 +238,11 @@ Pane {
             height: parent.height
             anchors.centerIn: form
             z: 3
+            visible: config.HaveFormBackground != "false"
 
             // More transparent glass body so the blurred wallpaper remains visible.
             color: Qt.rgba(0.045, 0.055, 0.075, 0.25)
-            radius: 30
+            radius: (config.RoundCorners !== undefined && config.RoundCorners !== "") ? Number(config.RoundCorners) : 30
 
             // Outer glass edge.
             border.color: Qt.rgba(1, 1, 1, 0.24)
@@ -245,7 +252,7 @@ Pane {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
-                radius: parent.radius - 1
+                radius: Math.max(0, parent.radius - 1)
                 color: Qt.rgba(1, 1, 1, 0.045)
 
                 gradient: Gradient {
@@ -309,7 +316,7 @@ Pane {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 2
-                radius: parent.radius - 2
+                radius: Math.max(0, parent.radius - 2)
                 color: "transparent"
                 border.color: Qt.rgba(1, 1, 1, 0.10)
                 border.width: 1
